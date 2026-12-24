@@ -7,6 +7,9 @@ jobs:
   ipa:
     runs-on: macos-26
     timeout-minutes: 120
+    env:
+      ONDE_LOW_MEMORY: "true"
+      GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -17,6 +20,9 @@ jobs:
           java-version: '25'
       - name: Build Onde Bulles
         run: |
+          uname -m
+          sysctl hw.memsize
+          df -h .
           chmod +x gradlew scripts/*.sh
           bash Construire-Orbite-iOS.command
           unzip -Z1 dist/Onde-Orbite.ipa | grep "drawable/orbite_bubbles.png$"

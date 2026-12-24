@@ -343,6 +343,8 @@ kotlin {
         }
         iosTarget.binaries.framework {
             baseName = "Shared"
+            // Limit native link memory on standard GitHub-hosted Apple Silicon runners.
+            if (System.getenv("ONDE_LOW_MEMORY") == "true") optimized = false
             isStatic = true
             freeCompilerArgs += "-Xadd-light-debug=enable"
         }
