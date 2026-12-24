@@ -182,7 +182,11 @@ fun handleOpenUrl(url: String) {
 @Composable
 fun MetrolistIOSApp() {
     IosDisplayRegionsHost {
-        IosDensityProvider { MetrolistIOSContent() }
+        IosDensityProvider {
+            com.metrolist.shared.ui.theme.OndeGate(
+                onLogout = { KoinPlatform.getKoin().get<MusicPlayer>().pause() },
+            ) { MetrolistIOSContent() }
+        }
     }
 }
 
@@ -221,6 +225,7 @@ private fun MetrolistIOSContent() {
         }
     }
     val player = remember(koin, databaseGeneration) { koin.get<MusicPlayer>() }
+    com.metrolist.shared.ui.theme.OndeBreaks(player.currentSong.collectAsState().value?.id, player.isPlaying.collectAsState().value, { player.pause() }, { player.resume() })
     val appJob = remember(databaseGeneration) { SupervisorJob(scope.coroutineContext[Job]) }
     val appScope = remember(appJob) { CoroutineScope(scope.coroutineContext + appJob) }
     LaunchedEffect(database, appScope) {

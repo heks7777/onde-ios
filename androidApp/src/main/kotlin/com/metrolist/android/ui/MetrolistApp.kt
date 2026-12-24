@@ -361,7 +361,6 @@ import com.metrolist.shared.ui.navigation.withPointerInput
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.PlayerScreen
-import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.toHomeSection
 import com.metrolist.shared.ui.settings.SettingsPageId
@@ -671,7 +670,6 @@ fun MetrolistApp(
             }
         }
 
-        SupportPrompt()
 
         PopupContent(updatePrompt) { release ->
             AlertDialog(
@@ -759,6 +757,7 @@ fun MetrolistApp(
 
         val currentSong by playerConnection.currentSong.collectAsState(initial = null)
         val isPlaying by playerConnection.isPlaying.collectAsState()
+        com.metrolist.shared.ui.theme.OndeBreaks(currentSong?.id, isPlaying, { playerConnection.pausePlayback() }, { playerConnection.resumePlayback() })
         val hasMedia = currentSong != null
         LaunchedEffect(Unit) {
             PlaybackSnackbarEvents.messages.collect { message ->

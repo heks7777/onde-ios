@@ -1,4 +1,5 @@
 package com.metrolist.shared.storage
+import com.metrolist.shared.ui.theme.OndeRules
 
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.db.MusicDatabase
@@ -586,6 +587,7 @@ class IosAudioDownloadManager(
         subscription: PlaylistSubscription? = null,
         batchGeneration: Long? = null,
     ): Int {
+        if (!OndeRules.download(subscription == null, songs.map { it.id })) return 0
         ready.await()
         val candidates = songs.filter { !it.isLocal && it.id.isNotBlank() }.distinctBy(SongItem::id)
         val (generation, observed) = queueMutex.withLock { (batchGeneration ?: enqueueGeneration) to downloadQueue.snapshot() }

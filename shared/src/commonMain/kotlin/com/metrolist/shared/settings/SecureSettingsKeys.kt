@@ -11,6 +11,7 @@ import com.metrolist.shared.constants.TealAppPasswordKey
 
 internal val secureSettingsKeys =
     setOf(
+        "ondeLocalProfile",
         DiscordPendingAuthSessionKey,
         "innerTubeCookie",
         "visitorData",

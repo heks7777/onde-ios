@@ -47,3 +47,13 @@ Le lecteur compact en portrait affiche la pochette dans une sphère et utilise l
 La V3 conserve les identifiants de la V2. Android utilise le code 161. Pour iPhone, dans Codemagic lancer une nouvelle compilation de main avec « Onde Orbite V3 | iPhone ». Le fichier attendu est dist/Onde-Orbite-v3.ipa. Utiliser le même compte de signature que pour la V2. Sur les appareils déjà configurés, vérifier les préférences de barre flottante et de paroles.
 
 Pour le contrôle sur appareil, essayer les quatre palettes, relancer l’application et vérifier la persistance du choix. Ouvrir le lecteur depuis la barre réduite, mettre en pause puis reprendre, ajouter un favori et faire défiler les albums d’un artiste. Vérifier les paroles sur un morceau avec horodatages de mots.
+
+## Onde Club · version de démonstration
+
+Le workflow « Onde Club Test | iPhone » produit Onde-Club-test.ipa. Android utilise le code 162. Ces builds mettent à jour l’installation V3 existante. Sur Android, revenir au code 161 requiert en général une désinstallation. Sauvegarder la bibliothèque avant tout essai.
+
+Au démarrage du processus, créer un profil local ou ouvrir celui de cet appareil. Le pseudo et le vérificateur de mot de passe sont stockés parmi les paramètres sécurisés exclus des sauvegardes. Aucun serveur de comptes, synchronisation ou récupération à distance. Le verrou protège l’entrée dans l’interface mobile. Les services système, les fichiers de la bibliothèque et les commandes multimédias ne sont pas protégés par ce verrou.
+
+Tester Free puis ouvrir le menu du thème → Mon compte, ou Réglages → Apparence → Mon compte Onde. Les choix Premium mensuel et annuel simulent les mêmes droits pour la session. Aucun prix, encaissement, renouvellement ou reçu. Les droits se réinitialisent à la déconnexion ou à la fin du processus. Ne pas distribuer cette variante comme abonnement commercial. Avant mise en vente, intégrer un fournisseur de comptes et vérifier côté serveur achats, renouvellements, remboursements et expiration. Les fonctions de personnalisation sont distinctes des droits de diffusion musicale.
+
+La démo affiche 4,99 € par mois et 49,99 € par an. Free propose six commandes de saut sur une fenêtre glissante de 60 minutes et une promotion visuelle interne de dix secondes à l’arrivée du cinquième titre distinct consécutif. Les modifications manuelles de la file et le téléchargement sont réservés à Premium. Les quatre thèmes et les paroles restent accessibles à tous. Le catalogue téléchargeable est vide par défaut. Voir onde-server/README.md pour la variante connectée.

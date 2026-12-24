@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: onde-club
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: onde-server
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log --limit-concurrency 8
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false

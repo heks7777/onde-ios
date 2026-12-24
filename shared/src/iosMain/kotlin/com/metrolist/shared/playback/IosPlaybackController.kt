@@ -1,4 +1,5 @@
 package com.metrolist.shared.playback
+import com.metrolist.shared.ui.theme.OndeRules
 
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.innertubex.extraction.ContentHints
@@ -2231,6 +2232,7 @@ internal class IosPlaybackController(
     }
 
     override fun skipToNext() {
+        if (!guestLocked && !OndeRules.skip()) return
         if (guestLocked) return
         if (interceptDeviceCommand(DcPlaybackCommand(DcPlaybackAction.NEXT, startPlaying = localSongChangeStartsPlayback()))) return
         if (!castOwnsPlayback && pendingPlayback.value == null && canApplyListenTogetherPlayback && player.finishCrossfadeForSkip()) return
@@ -2257,6 +2259,7 @@ internal class IosPlaybackController(
     }
 
     override fun skipToPrevious() {
+        if (!guestLocked && !OndeRules.skip()) return
         if (guestLocked) return
         if (interceptDeviceCommand(DcPlaybackCommand(DcPlaybackAction.PREVIOUS, startPlaying = localSongChangeStartsPlayback()))) return
         if ((currentPositionMs()) > 3000L) {
@@ -2387,6 +2390,7 @@ internal class IosPlaybackController(
     }
 
     override fun playNext(songs: List<SongItem>) {
+        if (!OndeRules.order()) return
         if (guestLocked) return
         if (interceptDeviceCommand(
                 DcPlaybackCommand(
@@ -2519,6 +2523,7 @@ internal class IosPlaybackController(
     }
 
     override fun playQueueIndex(index: Int) {
+        if (!OndeRules.order()) return
         if (guestLocked) return
         if (interceptDeviceCommand(
                 DcPlaybackCommand(DcPlaybackAction.SELECT, index = index, startPlaying = localSongChangeStartsPlayback()),
@@ -2671,12 +2676,14 @@ internal class IosPlaybackController(
         from: Int,
         to: Int,
     ) {
+        if (!OndeRules.order()) return
         if (!guestLocked && !interceptDeviceCommand(DcPlaybackCommand(DcPlaybackAction.MOVE, index = from, toIndex = to))) {
             editQueue { move(from, to) }
         }
     }
 
     override fun reorderQueue(order: List<Int>): Boolean {
+        if (!OndeRules.order()) return false
         if (guestLocked) return false
         if (interceptDeviceCommand(DcPlaybackCommand(DcPlaybackAction.REORDER, order = order))) return true
         editQueue { reorder(order) }
@@ -2684,6 +2691,7 @@ internal class IosPlaybackController(
     }
 
     override fun toggleShuffle() {
+        if (!OndeRules.order()) return
         if (!guestLocked &&
             !interceptDeviceCommand(DcPlaybackCommand(DcPlaybackAction.SHUFFLE, enabled = !presentationState.value.isShuffled))
         ) {

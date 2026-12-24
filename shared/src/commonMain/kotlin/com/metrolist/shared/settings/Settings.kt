@@ -493,6 +493,9 @@ class Settings(
     var multilineSongTitles by preference(MultilineSongTitlesKey, false)
     var forceBottomNavBar by preference(ForceBottomNavBarKey, false)
     var slimNavBar by preference(SlimNavBarKey, false)
+    internal var ondeSkipTimes by preference("")
+    internal var ondeTracksSinceBreak by preference(0)
+    internal var ondeLocalProfile by preference("")
     var ondeTheme by preference("Orbite")
     var floatingNavBar by preference(FloatingNavBarKey, true)
     var floatingTopBar by preference(FloatingTopBarKey, false)
@@ -1507,6 +1510,7 @@ class Settings(
         private val backupCredentialKeys =
             secureSettingsKeys -
                 setOf(
+                    "ondeLocalProfile",
                     "listenTogetherPairedRoomCode",
                     "deviceConnectPairedDevices",
                     RemoteApiClientsKey,
@@ -1517,6 +1521,7 @@ class Settings(
         private val nonPortableKeys =
             secureSettingsKeys +
                 setOf(
+                    "ondeSkipTimes", "ondeTracksSinceBreak",
                     "lastFmSessionExpired",
                     "aiSlopBlocklistCache",
                     "aiSlopBlocklistUpdatedAt",

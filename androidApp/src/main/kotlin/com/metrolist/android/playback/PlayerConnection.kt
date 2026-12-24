@@ -1,4 +1,5 @@
 package com.metrolist.android.playback
+import com.metrolist.shared.ui.theme.OndeRules
 
 import android.content.ComponentName
 import android.content.Context
@@ -929,6 +930,7 @@ class PlayerConnection(
     private val SongItem.startsRadio: Boolean get() = !isPodcast && !isLocal && !id.startsWith("local_")
 
     fun playNext(song: SongItem) {
+        if (!OndeRules.order()) return
         addToQueue(song, playNext = true)
     }
 
@@ -946,6 +948,7 @@ class PlayerConnection(
     }
 
     override fun playNextQueueEntry(entryKey: Long) {
+        if (!OndeRules.order()) return
         if (deferUntilConnected { playNextQueueEntry(entryKey) }) return
         val player = musicService?.player ?: return
         val state = player.queueState.value
@@ -1388,6 +1391,7 @@ class PlayerConnection(
             if (deferred && pressedAtMs != null && seekOnPodcastPress(forward, pressedAtMs)) return@playWhenConnected
             val player = musicService?.player ?: return@playWhenConnected
             if (expectedSongId != null && player.currentSong.value?.id != expectedSongId) return@playWhenConnected
+            if (!OndeRules.skip()) return@playWhenConnected
             podcastPresses.reset()
             if (!forward) {
                 skipPreviousTrack()
@@ -1479,6 +1483,7 @@ class PlayerConnection(
         toIndex: Int = -1,
     ) {
         if (deferUntilConnected { skipToQueueItem(index, expectedQueue, toIndex) }) return
+        if (!OndeRules.order()) return
         if (AndroidListenTogetherManager.isGuestPlaybackLocked) return
         val player = musicService?.player ?: return
         if (player.queueSnapshot() != expectedQueue) return
@@ -1495,6 +1500,7 @@ class PlayerConnection(
     }
 
     override fun skipToQueueEntry(entryKey: Long) {
+        if (!OndeRules.order()) return
         if (deferUntilConnected { skipToQueueEntry(entryKey) }) return
         if (AndroidListenTogetherManager.isGuestPlaybackLocked) return
         val player = musicService?.player ?: return
@@ -1552,6 +1558,7 @@ class PlayerConnection(
     }
 
     override fun toggleShuffle() {
+        if (!OndeRules.order()) return
         if (deferUntilConnected { toggleShuffle() }) return
         if (AndroidDeviceConnect.intercept(
                 DcPlaybackCommand(
@@ -1831,6 +1838,7 @@ class PlayerConnection(
         expectedQueue: MusicQueueSnapshot = _queueSnapshot.value,
         updatedItem: SongItem? = null,
     ) {
+        if (!OndeRules.order()) return
         if (AndroidListenTogetherManager.isGuestPlaybackLocked) return
         val player = musicService?.player ?: return
         if (player.queueSnapshot() != expectedQueue) return
@@ -1854,6 +1862,7 @@ class PlayerConnection(
         toEntryKey: Long,
         updatedItem: SongItem?,
     ): Boolean {
+        if (!OndeRules.order()) return false
         if (AndroidListenTogetherManager.isGuestPlaybackLocked) return false
         val player = musicService?.player ?: return false
         val state = player.queueState.value
@@ -1877,6 +1886,7 @@ class PlayerConnection(
     }
 
     override fun reorderQueueEntries(entryKeys: List<Long>): Boolean {
+        if (!OndeRules.order()) return false
         if (AndroidListenTogetherManager.isGuestPlaybackLocked) return false
         val player = musicService?.player ?: return false
         val entries = player.queueState.value.entries

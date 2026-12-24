@@ -4,6 +4,7 @@
  */
 
 package com.metrolist.android.playback
+import com.metrolist.shared.ui.theme.OndeRules
 
 import android.Manifest
 import android.app.Notification
@@ -436,6 +437,7 @@ class SongDownloadManager(
         subscription: PlaylistSubscription? = null,
         syncRevision: Long? = null,
     ): Int {
+        if (!OndeRules.download(subscription == null, songs.map { it.id })) return 0
         queueRestored.await()
         if (songs.isEmpty()) return 0
         val added =

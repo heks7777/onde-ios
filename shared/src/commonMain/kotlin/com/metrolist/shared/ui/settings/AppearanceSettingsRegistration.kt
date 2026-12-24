@@ -10,6 +10,7 @@
 @file:Suppress("FunctionName", "ktlint:standard:no-wildcard-imports")
 
 package com.metrolist.shared.ui.settings
+import com.metrolist.shared.ui.theme.OndeAccess
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,6 +91,11 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
         subtitle = stringResource(Res.string.settings_appearance_overview),
     ) {
         group("theme", stringResource(Res.string.appearance_theme)) {
+            if (OndeAccess.enabled) action(
+                id = "ondeAccount", title = "Mon compte Onde",
+                valueLabel = OndeAccess.plan.label,
+                onClick = { OndeAccess.offer = true },
+            )
             choice(
                 id = "ondeTheme",
                 title = "Onde V3",

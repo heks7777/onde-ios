@@ -239,7 +239,6 @@ class MainActivity : ComponentActivity() {
                 }
                 consumeDiscordCallback(intent)
                 app.restoreDeviceConnectIfEnabled()
-                prepareIncomingPlayback()
                 showContent()
             }
         }
@@ -333,6 +332,8 @@ class MainActivity : ComponentActivity() {
                 val app = application as App
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
+                    com.metrolist.shared.ui.theme.OndeGate(onLogout = { get<PlayerConnection>().pausePlayback() }) {
+                    LaunchedEffect(Unit) { prepareIncomingPlayback() }
                     if (onboardingComplete) {
                         MetrolistApp(
                             navigationSaveKey = navigationRestoration.saveKey,
@@ -367,6 +368,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

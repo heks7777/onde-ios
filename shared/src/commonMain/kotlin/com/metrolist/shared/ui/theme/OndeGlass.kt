@@ -50,6 +50,8 @@ internal fun SkyPicker() {
         Text(sky.title + " ⌄", Modifier.glass(CircleShape).clickable { open = true }
             .padding(horizontal = 16.dp, vertical = 10.dp), color = Color.White)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (OndeAccess.enabled) DropdownMenuItem(text = { Text("Mon compte · " + if (OndeAccess.premium) "Premium" else "Free") },
+                onClick = { open = false; OndeAccess.offer = true })
             Sky.entries.forEach { s ->
                 DropdownMenuItem(text = { Text(s.title + if (s == sky) " ✓" else "") },
                     leadingIcon = { Box(Modifier.size(24.dp).background(Brush.linearGradient(listOf(s.glow,s.light)),CircleShape)) },
@@ -78,6 +80,7 @@ fun Modifier.skyMotion(): Modifier = composed {
 }
 
 fun Modifier.favoritePop(liked: Boolean): Modifier = composed {
+    if (rememberReducedMotion()) return@composed this
     var previous by remember { mutableStateOf(liked) }
     val wave = remember { Animatable(1f) }
     LaunchedEffect(liked) {
