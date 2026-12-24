@@ -4,8 +4,8 @@
 //
 
 PRODUCT_NAME = Metrolist
-PRODUCT_BUNDLE_IDENTIFIER = fr.onde.player.foss
-METROLIST_APP_GROUP_ID = group.fr.onde.player.foss
+PRODUCT_BUNDLE_IDENTIFIER = fr.onde.player.orbite
+METROLIST_APP_GROUP_ID = group.fr.onde.player.orbite
 CODE_SIGN_ENTITLEMENTS = Configuration/iosApp.entitlements
 INFOPLIST_PREPROCESS = YES
 INFOPLIST_PREFIX_HEADER = $(DERIVED_FILE_DIR)/MetrolistVersion.h

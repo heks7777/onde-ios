@@ -43,8 +43,9 @@ workflows:
         script: |
           set -euo pipefail
           bash scripts/build_ios.sh --ipa
-          cp dist/Metrolist.ipa dist/Onde-Orbite.ipa
-          unzip -tq dist/Onde-Orbite.ipa
-          unzip -Z1 dist/Onde-Orbite.ipa | grep 'drawable/orbite_bubbles.png$'
+          cp dist/Metrolist.ipa dist/Onde-Orbite-v2.ipa
+          python3 scripts/check_orbite.py dist/Onde-Orbite-v2.ipa
+          unzip -tq dist/Onde-Orbite-v2.ipa
+          unzip -Z1 dist/Onde-Orbite-v2.ipa | grep 'drawable/orbite_bubbles.png$'
     artifacts:
-      - dist/Onde-Orbite.ipa
+      - dist/Onde-Orbite-v2.ipa

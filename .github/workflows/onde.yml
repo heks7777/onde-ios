@@ -31,10 +31,10 @@ jobs:
           df -h .
           chmod +x gradlew scripts/*.sh
           bash Construire-Orbite-iOS.command
-          unzip -Z1 dist/Onde-Orbite.ipa | grep "drawable/orbite_bubbles.png$"
+          unzip -Z1 dist/Onde-Orbite-v2.ipa | grep "drawable/orbite_bubbles.png$"
       - uses: actions/upload-artifact@v4
         with:
           name: Onde-Orbite-iOS
-          path: dist/Onde-Orbite.ipa
-          retention-days: 1
+          path: dist/Onde-Orbite-v2.ipa
+          retention-days: 7
           if-no-files-found: error

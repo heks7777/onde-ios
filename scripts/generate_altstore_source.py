@@ -10,7 +10,7 @@ import datetime
 import json
 from pathlib import Path
 
-BUNDLE_ID = "fr.onde.player.foss"
+BUNDLE_ID = "fr.onde.player.orbite"
 MIN_OS_VERSION = "15.0"
 
 
