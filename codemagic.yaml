@@ -8,22 +8,43 @@ workflows:
       vars:
         ONDE_LOW_MEMORY: "true"
         GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false"
+        CONFIGURATION: "Release"
     scripts:
-      - name: Préparer le JDK 25 et compiler pour iPhone
+      - name: Installer Eclipse Temurin 25 pour Mac ARM64
         script: |
           set -euo pipefail
-          if home=$(/usr/libexec/java_home -F -v 25 2>/dev/null); then
-            export JAVA_HOME="$home"
-          else
-            brew install openjdk@25
-            export JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home"
-          fi
-          export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
-          uname -m
-          sysctl hw.memsize
+          test "$(uname -m)" = arm64
+          root="$HOME/onde-temurin25"
+          mkdir -p "$root"
+          cd "$root"
+          curl -fLsS --retry 3 -o temurin.tar.gz 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5.1_2.tar.gz'
+          echo '248353ea41be39d5d2c1c67c7ce0ae4d1668966aacd0c5308464bc1be42f677b  temurin.tar.gz' | shasum -a 256 -c -
+          tar -xzf temurin.tar.gz
+          home="$(find "$root" -path '*/Contents/Home/bin/javac' -type f -print -quit)"
+          test -n "$home"
+          export JAVA_HOME="${home%/bin/javac}"
+          "$JAVA_HOME/bin/java" -XshowSettings:properties -version > properties.txt 2>&1
+          grep -F 'java.vendor = Eclipse Adoptium' properties.txt
+          grep -F 'java.specification.version = 25' properties.txt
+          printf 'JAVA_HOME=%s\nPATH=%s/bin:%s\n' "$JAVA_HOME" "$JAVA_HOME" "$PATH" >> "$CM_ENV"
+      - name: Vérifier Gradle et la configuration iOS
+        script: |
+          set -euo pipefail
           chmod +x gradlew scripts/*.sh
-          bash Construire-Orbite-iOS.command
+          python3 scripts/test_build_ios.py
+          printf '\norg.gradle.java.home=%s\n' "$JAVA_HOME" >> gradle.properties
+          echo "org.gradle.java.installations.paths=$JAVA_HOME" >> gradle.properties
+          ./gradlew --no-scan --no-configuration-cache :desktopApp:javaToolchains
+      - name: Compiler Kotlin pour iPhone
+        script: |
+          set -euo pipefail
+          ./gradlew --no-scan :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+      - name: Assembler et vérifier Onde Bulles
+        script: |
+          set -euo pipefail
+          bash scripts/build_ios.sh --ipa
+          cp dist/Metrolist.ipa dist/Onde-Orbite.ipa
+          unzip -tq dist/Onde-Orbite.ipa
           unzip -Z1 dist/Onde-Orbite.ipa | grep 'drawable/orbite_bubbles.png$'
     artifacts:
       - dist/Onde-Orbite.ipa
