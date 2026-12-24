@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.LayoutDirection
 import com.metrolist.shared.settings.Settings
@@ -40,6 +39,7 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.characterDirectionForLanguage
+import platform.Foundation.preferredLanguages
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationState
@@ -236,7 +236,7 @@ private fun appLanguageResourceEnvironment(
 @OptIn(ExperimentalResourceApi::class)
 internal fun iosAppResourceEnvironment(): ResourceEnvironment {
     val system = getSystemResourceEnvironment()
-    val languageTag = resolveAppLanguageTag(Settings.shared.appLanguage, LocaleList.current.map(Locale::toLanguageTag))
+    val languageTag = resolveAppLanguageTag(Settings.shared.appLanguage, NSLocale.preferredLanguages.filterIsInstance<String>())
     return appLanguageResourceEnvironment(languageTag, system) ?: system
 }
 
