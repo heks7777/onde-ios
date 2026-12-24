@@ -9,7 +9,7 @@ if [[ -z "${JAVA_HOME:-}" ]]; then export JAVA_HOME="$(/usr/libexec/java_home -v
 export CONFIGURATION=Release
 chmod +x gradlew scripts/build_ios.sh
 python3 scripts/test_build_ios.py
-./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+./gradlew --no-scan :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
 ./scripts/build_ios.sh --ipa
 cp dist/Metrolist.ipa dist/Onde-Orbite.ipa
 unzip -tq dist/Onde-Orbite.ipa
