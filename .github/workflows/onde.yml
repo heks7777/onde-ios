@@ -1,11 +1,16 @@
 name: Onde Orbite iOS
 on:
   workflow_dispatch:
+    inputs:
+      host:
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15]
 permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-26
+    runs-on: ${{ inputs.host == 'macos-15' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 120
     env:
       ONDE_LOW_MEMORY: "true"
@@ -21,6 +26,7 @@ jobs:
       - name: Build Onde Bulles
         run: |
           uname -m
+          if [[ -d /Applications/Xcode_26.3.app && "${{ inputs.host }}" == macos-15 ]]; then export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer; fi
           sysctl hw.memsize
           df -h .
           chmod +x gradlew scripts/*.sh
