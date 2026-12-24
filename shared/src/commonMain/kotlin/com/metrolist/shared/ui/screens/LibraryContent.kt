@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 
 package com.metrolist.shared.ui.screens
+import com.metrolist.shared.ui.theme.skyMotion
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
@@ -486,7 +487,7 @@ fun LibraryContent(
         if (isSearchOpen) onSearchQueryChange?.invoke("")
         onSearchToggle()
     }
-    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky)) {
+    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky).skyMotion()) {
         val prepared = preparedItems
         if (prepared == null) {
             ContainedLoadingIndicator(Modifier.align(Alignment.Center))

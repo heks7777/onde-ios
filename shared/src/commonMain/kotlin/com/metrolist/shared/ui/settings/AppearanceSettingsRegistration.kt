@@ -91,6 +91,13 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
     ) {
         group("theme", stringResource(Res.string.appearance_theme)) {
             choice(
+                id = "ondeTheme",
+                title = "Onde V3",
+                valueLabel = settings.ondeTheme,
+                choices = com.metrolist.shared.ui.theme.ondeThemes.map { SettingsChoice(it, it) },
+                selectedChoiceId = settings.ondeTheme,
+            ) { settings.ondeTheme = it }
+            choice(
                 id = "themeMode",
                 title = stringResource(Res.string.theme_mode),
                 valueLabel = themeChoices.first { it.id == selectedThemeMode.name }.label,

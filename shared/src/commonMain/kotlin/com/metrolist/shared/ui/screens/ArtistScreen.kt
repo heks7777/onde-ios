@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.screens
+import com.metrolist.shared.ui.theme.glass
+import com.metrolist.shared.ui.theme.skyMotion
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -256,7 +258,7 @@ fun ArtistScreen(
             CollectionPreviews.artist(artistId) ?: ArtistItem(artistId, initialArtistName.orEmpty(), null)
         }
     val state = listState ?: rememberLazyListState()
-    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky)) {
+    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky).skyMotion()) {
         ArtistScreenLayout(
             isLoading = isLoading,
             hasContent = artist != null,
@@ -464,7 +466,7 @@ private fun ArtistScreenContent(
         val isCompact = !isWide && !isMedium
         val headerImageHeight =
             if (isCompact) {
-                minOf(maxWidth * 1.1f, maxHeight * 0.56f).coerceAtLeast(360.dp)
+                minOf(maxWidth * 1.34f, maxHeight * 0.64f).coerceAtLeast(360.dp)
             } else if (isWide) {
                 minOf(maxHeight * 0.78f, 640.dp).coerceAtLeast(440.dp)
             } else {
@@ -1736,6 +1738,7 @@ private fun ArtistSectionContent(
                 CarouselItemSize
             }
         val carouselState = rememberCarouselState { items.size + if (continuationContent != null) 1 else 0 }
+        val focusedAlbum by animateFloatAsState(carouselState.currentItem.toFloat(), label = "discography")
         // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
         val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(carouselState))
         HorizontalMultiBrowseCarousel(
@@ -1765,7 +1768,14 @@ private fun ArtistSectionContent(
                     (item as? AlbumItem)?.let { album ->
                         AlbumArtworkSource(album, token) { onAlbumArtworkClick?.invoke(album, token) ?: onItemClick(album) }
                     }
-                Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().graphicsLayer {
+                    if (item is AlbumItem) {
+                        val delta = (index - focusedAlbum).coerceIn(-1f, 1f)
+                        rotationY = -14f * delta
+                        cameraDistance = 11f * density
+                        scaleY = 1f - .065f * kotlin.math.abs(delta)
+                    }
+                }) {
                     YTGridItem(
                         item = item,
                         onClick = {
@@ -2191,7 +2201,7 @@ private fun ArtistSongListItem(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clip(if (isCurrent) CircleShape else RoundedCornerShape(8.dp))
-                .background(colors.container)
+                .background(colors.container.copy(alpha = .64f)).glass(RoundedCornerShape(14.dp))
                 .currentSongSemantics(isCurrent, isPlaying)
                 .clickable(onClick = onClick)
                 .onSecondaryClick(onMenuClick)

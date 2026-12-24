@@ -6,6 +6,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.components
+import com.metrolist.shared.ui.theme.glass
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -255,7 +256,7 @@ fun MiniPlayer(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (bgStyle == "DEFAULT") {
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF586EEF), Color(0xFF314ACC)))))
+                Box(Modifier.fillMaxSize().glass(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, effectiveSeedColor.copy(alpha = .45f), MaterialTheme.colorScheme.surfaceContainer))))
             } else if (useBlur) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(

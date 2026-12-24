@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.screens
+import com.metrolist.shared.ui.theme.skyMotion
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -226,7 +227,7 @@ fun AlbumContent(
         derivedStateOf { activeListState.firstVisibleItemIndex > headerIndex || titleBottom <= listTop }
     }
 
-    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky)) {
+    Box(modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky).skyMotion()) {
         // The header row shows its own title, so the top bar hides the collapsed one beside it.
         // Null until the content is measured, so the first frame of a two-pane layout cannot show the collapsed title.
         var twoPane by remember { mutableStateOf<Boolean?>(null) }

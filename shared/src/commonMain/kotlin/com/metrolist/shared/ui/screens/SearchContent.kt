@@ -6,6 +6,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.screens
+import com.metrolist.shared.ui.theme.skyMotion
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -272,7 +273,7 @@ fun SearchContent(
     val motion = rememberNavigationMotion()
     val contentState = searchPresentation(query, isQuerySubmitted)
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky).skyMotion()) {
         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
 
         AnimatedContent(

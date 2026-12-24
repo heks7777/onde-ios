@@ -8,7 +8,7 @@ Le code Compose commun se trouve dans shared/src/commonMain/kotlin/com/metrolist
 En mode compact, la pochette est entourée du nuage de bulles quel que soit le fond. L’accueil principal sur téléphone présente Gims et la sélection Orbite. La mise en page large et les onglets filtrés conservent les contenus du catalogue. La disponibilité des chansons dépend de YouTube Music. L’écran de verrouillage est géré par le système du téléphone.
 
 ## Android
-Le nom de l’application est Onde FOSS. L’identifiant fr.onde.player.foss et le certificat de la précédente édition sont conservés pour une mise à jour sans désinstallation. Le code de version est 160. La clé privée est exclue des sources.
+Le nom de l’application est Onde FOSS. L’identifiant fr.onde.player.foss et le certificat de la précédente édition sont conservés pour une mise à jour sans désinstallation. Le code de version de la V2 est 160. La clé privée est exclue des sources.
 
 Installer le JDK 25, les plateformes et outils Android indiqués dans docs/development.md, Android SDK 37.2, Build Tools 36.0.0, NDK 30.0.16248370 et CMake 4.1.2. Depuis le dossier racine, lancer bash gradlew :androidApp:assembleFossRelease. Pour la signature avec un nouveau certificat, voir les variables KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS et KEY_PASSWORD. Une autre clé ne peut pas mettre à jour l’installation signée par Onde.
 
@@ -24,7 +24,7 @@ Option utilisée dans l’environnement Linux de travail pour réutiliser les de
 Les sous-modules sont fournis intégralement. metroproto correspond à c65557e90e90c23e62101e69bbdc98af9f6c7ce5 et libopus à a8b2545eec71e0f53ecead2d583e7b6baa42684d.
 
 ## iOS
-Le code partagé est inclus, avec la cible iOS et le widget. Une compilation macOS reste nécessaire. Sur un Mac Apple Silicon équipé de Xcode et du JDK 25, lancer bash Construire-Orbite-iOS.command. Le script utilise scripts/build_ios.sh, contrôle le paquet et génère dist/Onde-Orbite.ipa pour AltStore Classic. Un workflow manuel est disponible dans .github/workflows/orbite-ipa.yml. Il doit être déclenché dans un dépôt personnel avec un exécuteur macOS. Ce workflow et la compilation Xcode n’ont pas été exécutés sous Linux. Seules les configurations ont été contrôlées. Le fichier README.md décrit le projet d’origine.
+Le code partagé est inclus, avec la cible iOS et le widget. Une compilation macOS reste nécessaire. Sur un Mac Apple Silicon équipé de Xcode et du JDK 25, lancer bash Construire-Orbite-iOS.command. Le script utilise scripts/build_ios.sh, contrôle le paquet et génère dist/Onde-Orbite-v3.ipa pour AltStore Classic. Un workflow manuel est disponible dans .github/workflows/onde.yml. Il doit être déclenché dans un dépôt personnel avec un exécuteur macOS. Ce workflow et la compilation Xcode n’ont pas été exécutés sous Linux. Seules les configurations ont été contrôlées. Le fichier README.md décrit le projet d’origine.
 
 ## Animation audio de la version 159
 
@@ -37,3 +37,13 @@ Le test scripts/orbite/PulseCheck.kt se compile sur JVM avec les fichiers AudioS
 Dans le lecteur compact en portrait, 42 bulles aux reflets de l’illustration Orbite originale se rassemblent autour de la pochette sur tous les fonds. Les basses changent leur taille. Les attaques projettent des groupes de bulles qui éclatent, se fragmentent puis se reforment. Sans données audio, les bulles flottent sans éclater. En pause, le rendu se fige. Le mode plein écran avec pochette en arrière-plan conserve son image et affiche les bulles par-dessus si les commandes sont visibles, hors paroles et vidéo. Les modes paysage, télévision et les dispositions à petite pochette ont leurs propres commandes.
 
 Le test scripts/orbite/PulseCheck.kt vérifie aussi le nombre de salves et la reformation des bulles. La démo web indépendante utilise une boucle synthétisée localement et l’analyseur Web Audio.
+
+## Onde Orbite V3
+
+Sur téléphone, ouvrir le sélecteur à côté du logo onde dans Accueil ou choisir Réglages → Apparence → Onde V3. Les quatre palettes disponibles sont Orbite, Éclipse, Crépuscule et Océan. Le choix reste enregistré sur l’appareil.
+
+Le lecteur compact en portrait affiche la pochette dans une sphère et utilise la couleur de la pochette si elle est disponible. Les 42 bulles sont projetées en perspective et peintes par profondeur sur un Canvas Compose. Le niveau du grave module la taille et les attaques déclenchent les salves. La réduction des animations désactive le nuage animé et le mouvement des dégradés. Les paroles mot à mot dépendent des horodatages fournis avec chaque titre.
+
+La V3 conserve les identifiants de la V2. Android utilise le code 161. Pour iPhone, dans Codemagic lancer une nouvelle compilation de main avec « Onde Orbite V3 | iPhone ». Le fichier attendu est dist/Onde-Orbite-v3.ipa. Utiliser le même compte de signature que pour la V2. Sur les appareils déjà configurés, vérifier les préférences de barre flottante et de paroles.
+
+Pour le contrôle sur appareil, essayer les quatre palettes, relancer l’application et vérifier la persistance du choix. Ouvrir le lecteur depuis la barre réduite, mettre en pause puis reprendre, ajouter un favori et faire défiler les albums d’un artiste. Vérifier les paroles sur un morceau avec horodatages de mots.

@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.screens
+import com.metrolist.shared.ui.theme.skyMotion
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -237,7 +238,7 @@ fun HomeContent(
     val itemPlacementSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>() }
     val itemFadeOutSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
     val mobileCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 1f) }
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(com.metrolist.shared.ui.theme.orbitSky).skyMotion(), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)

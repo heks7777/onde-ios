@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.components
+import com.metrolist.shared.ui.theme.glass
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -459,7 +460,7 @@ fun PlayerPrimaryControls(
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
-                        .height(effectiveSideButtonHeight)
+                        .height(effectiveSideButtonHeight).glass(sideShape)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(sideShape, scale = 1f)
                         .playerControlBlend()
@@ -493,7 +494,7 @@ fun PlayerPrimaryControls(
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
-                        .height(buttonHeight)
+                        .height(buttonHeight).glass(playShape)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
                         .then(
@@ -552,7 +553,7 @@ fun PlayerPrimaryControls(
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 modifier =
                     Modifier
-                        .height(effectiveSideButtonHeight)
+                        .height(effectiveSideButtonHeight).glass(sideShape)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .tvFocusHighlight(sideShape, scale = 1f)
                         .playerControlBlend()

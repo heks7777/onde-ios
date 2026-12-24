@@ -2653,7 +2653,7 @@ fun PlayerScreen(
                                                                         ).aspectRatio(1f)
                                                                         .clip(albumArtShape),
                                                             ) {
-                                                                com.metrolist.shared.ui.theme.OrbitStage(uiState.isPlaying && contentActive && isScreenVisible && !isPlaybackLoading) {
+                                                                com.metrolist.shared.ui.theme.OrbitStage(uiState.isPlaying && contentActive && isScreenVisible && !isPlaybackLoading, accent = gradientColors.firstOrNull(), liked = isLiked, track = currentSong.id) {
                                                                     CrossfadeArtwork(
                                                                         animate = LocalPlayerContentActive.current,
                                                                         currentUrl = currentSong.displayThumbnail,
@@ -2669,7 +2669,7 @@ fun PlayerScreen(
                                                         }
                                                     }
                                                     if ((usesFullscreenThumbnail || usesCanvasThumbnail) && !showVideoSurface && !uiState.isLyricsVisible && !canvasMinimalUi) {
-                                                        com.metrolist.shared.ui.theme.OrbitStage(uiState.isPlaying && contentActive && isScreenVisible && !isPlaybackLoading, backdrop = true)
+                                                        com.metrolist.shared.ui.theme.OrbitStage(uiState.isPlaying && contentActive && isScreenVisible && !isPlaybackLoading, backdrop = true, accent = gradientColors.firstOrNull(), liked = isLiked, track = currentSong?.id)
                                                     }
                                                     if (showVideoSurface || prepareVideoSurface) {
                                                         platform.MusicVideoSurface(

@@ -52,22 +52,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.orbite_gims
 import org.jetbrains.compose.resources.painterResource
 
-private val peach = Color(0xFFFFC1B5)
-private val ink = Color(0xFF122059)
-private val blue = Color(0xFF203BC2)
-val orbitSky = Brush.verticalGradient(listOf(Color(0xFF677AF0), Color(0xFF3854E3), Color(0xFF1533C7), Color(0xFF3656EA)))
-val orbitPalette = darkColorScheme(
-    primary = peach, onPrimary = ink, primaryContainer = Color(0xFF536DEC), onPrimaryContainer = Color.White,
-    secondary = Color(0xFFDFE5FF), onSecondary = ink, secondaryContainer = Color(0xFF5168DE),
-    onSecondaryContainer = Color.White, tertiary = peach, onTertiary = ink,
-    background = blue, onBackground = Color.White, surface = blue, onSurface = Color.White,
-    surfaceVariant = Color(0xFF405AD9), onSurfaceVariant = Color(0xFFE6EBFF),
-    surfaceContainerLowest = Color(0xFF142A9D), surfaceContainerLow = Color(0xFF2944C9),
-    surfaceContainer = Color(0xFF374FD0), surfaceContainerHigh = Color(0xFF4862DB),
-    surfaceContainerHighest = Color(0xFF536EE5), outline = Color(0xFFA9B8FF),
-    outlineVariant = Color(0xFF7186EF), surfaceTint = Color(0xFF99ACFF),
-)
-
 @Composable
 fun OrbitMark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -85,12 +69,15 @@ fun OrbitMark() {
 @Composable
 fun OrbitFeature(play: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
-        OrbitMark()
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            OrbitMark()
+            SkyPicker()
+        }
         Spacer(Modifier.height(18.dp))
         val shape = RoundedCornerShape(24.dp)
         Box(Modifier.fillMaxWidth().aspectRatio(1.65f).clip(shape).border(1.dp, Color.White.copy(.4f), shape).clickable(onClick = play)) {
             Image(painterResource(Res.drawable.orbite_gims), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xA811259F)))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, orbitPalette.surface.copy(.68f)))))
             Text("GIMS", Modifier.align(Alignment.BottomStart).padding(18.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 39.sp)
             Box(Modifier.align(Alignment.BottomEnd).padding(18.dp).size(50.dp).background(Color.White.copy(.26f), CircleShape).border(1.dp, Color.White.copy(.75f), CircleShape), contentAlignment = Alignment.Center) {
                 Text("▶", color = Color.White, fontSize = 21.sp)
@@ -122,10 +109,12 @@ private fun rememberSpectrum(playing: Boolean): State<FloatArray> {
 }
 
 @Composable
-fun OrbitStage(playing: Boolean, backdrop: Boolean = false, art: @Composable () -> Unit = {}) {
+fun OrbitStage(playing: Boolean, backdrop: Boolean = false, accent: Color? = null, liked: Boolean = false, track: String? = null, art: @Composable () -> Unit = {}) {
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
-    val active = playing && resumed
+    val active = playing && resumed && !rememberReducedMotion()
     val spectrum = rememberSpectrum(active)
+    val palette = orbitPalette
+    val light = accent?.let { androidx.compose.ui.graphics.lerp(palette.primary, it, .56f) } ?: palette.primary
     val cloud = remember { BubbleCloud() }
     val clock = remember { mutableFloatStateOf(0f) }
     val texture = imageResource(Res.drawable.orbite_bubbles)
@@ -151,27 +140,46 @@ fun OrbitStage(playing: Boolean, backdrop: Boolean = false, art: @Composable () 
             }
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val pop = androidx.compose.runtime.key(track) { Modifier.favoritePop(liked) }
+    Box(Modifier.fillMaxSize().then(pop), contentAlignment = Alignment.Center) {
         if (!backdrop) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension * .5f
                 drawCircle(Brush.radialGradient(
-                    listOf(Color(0xFF15194E), Color(0xCB4A41B7), Color(0x007785FF)),
+                    listOf(palette.surface, light.copy(.41f), light.copy(0f)),
                     radius = r,
                 ), r)
             }
-            Box(Modifier.fillMaxSize(.345f).graphicsLayer {
-                scaleX = 1f + cloud.bass * .14f
+            Box(Modifier.fillMaxSize(.62f).graphicsLayer {
+                translationY = 3.dp.toPx() * sin(clock.floatValue * 1.4f)
+                scaleX = 1f + cloud.bass * .063f
                 scaleY = scaleX
-                rotationZ = 4f * sin(clock.floatValue)
-            }.clip(CircleShape)) { art() }
+                rotationZ = 1.5f * sin(clock.floatValue)
+            }.clip(CircleShape)) {
+                art()
+                Canvas(Modifier.fillMaxSize()) {
+                    val radius = size.minDimension / 2f
+                    val rim = Brush.sweepGradient(listOf(light, Color.White, palette.primary, Color(0xff83eaff), Color.White, light))
+                    drawCircle(Brush.radialGradient(.0f to Color.Transparent, .76f to Color.Transparent,
+                        .92f to light.copy(.29f), 1f to Color.White.copy(.65f)),radius)
+                    drawCircle(rim,radius*.98f,style = Stroke(radius*.038f))
+                    drawArc(Color.White.copy(.76f), 214f, 47f, false,
+                        topLeft = Offset(radius*.077f,radius*.077f),size = size*.923f,style = Stroke(radius*.018f))
+                }
+            }
         }
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension * .44f
             val now = clock.floatValue
-            for (b in cloud.drops) {
+            val wave = cloud.wave
+            if (wave < 1f) {
+                val ring = r * (.67f + .44f * wave)
+                drawCircle(light, ring, alpha = .28f*(1f-wave), style = Stroke(r*.055f))
+                drawCircle(Color.White, ring, alpha = .86f*(1f-wave), style = Stroke(r*.009f))
+            }
+            for (b in cloud.layers) {
                 val pos = center + Offset(b.x * r, b.y * r)
-                val tint = if (b.index % 2 == 0) peach else Color(0xFF9DFFFA)
+                val tint = if (b.index % 2 == 0) light else palette.primary
                 if (b.spray > 0f && b.spray < 1f) {
                     val fade = 1f - b.spray
                     val reach = r * (.045f + b.spray * .16f)
@@ -200,6 +208,8 @@ fun OrbitStage(playing: Boolean, backdrop: Boolean = false, art: @Composable () 
                             alpha = b.opacity,
                         )
                     }
+                    drawCircle(Brush.radialGradient(listOf(Color.White.copy(.29f), Color.Transparent, tint.copy(.32f)),
+                        center = Offset(-18f,-22f), radius = 121f), 100f, Offset.Zero, alpha = b.opacity)
                     drawCircle(Color(0xFFFFE0EB), 99.6f, Offset.Zero, alpha = b.opacity, style = Stroke(1.6f))
                     drawCircle(glint, 32f, Offset(-55f, -81f), alpha = b.opacity)
                 }

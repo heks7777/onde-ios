@@ -6,6 +6,8 @@
  */
 
 package com.metrolist.shared.ui.design.expressive.components
+import com.metrolist.shared.ui.theme.glass
+import com.metrolist.shared.ui.theme.favoritePop
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -138,7 +140,7 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
+    val containerColor = scheme.surfaceContainer.copy(alpha = .88f)
     val onContainer = scheme.onPrimaryContainer
     val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
@@ -214,7 +216,7 @@ fun ExpressiveMiniPlayer(
         color = containerColor,
         elevation = 3.dp,
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().glass(CircleShape).then(androidx.compose.runtime.key(song.id) { Modifier.favoritePop(isLiked) }).padding(start = 10.dp, end = 12.dp)) {
             val controlsMaxWidth = maxWidth * 0.5f
             Row(
                 modifier = Modifier.fillMaxWidth().height(ExpressiveMiniPlayerHeight),
