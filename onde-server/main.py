@@ -96,7 +96,7 @@ def quota(bucket, max_hits):
     now = int(time.time())
     with db() as c:
         c.execute("DELETE FROM limits WHERE expires <= ?", (now,))
-        c.execute("INSERT INTO limits VALUES (?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1", (bucket, now + 60))
+        c.execute("INSERT INTO limits VALUES (?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=limits.hits+1", (bucket, now + 60))
         hits = c.execute("SELECT hits FROM limits WHERE bucket=?", (bucket,)).fetchone()["hits"]
     if hits > max_hits:
         raise HTTPException(429)
