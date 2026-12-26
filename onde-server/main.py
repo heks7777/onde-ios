@@ -5,6 +5,8 @@ import os
 import secrets
 import sqlite3
 import time
+import re
+from decimal import Decimal, InvalidOperation
 from contextlib import contextmanager
 from urllib.parse import urlparse
 
@@ -22,7 +24,9 @@ DATABASE_URL = os.getenv("DATABASE_URL","")
 if os.getenv("RENDER") and not DATABASE_URL:
     raise RuntimeError("Configure persistent PostgreSQL before starting Onde.")
 ORIGIN = (os.getenv("ONDE_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL","")).rstrip("/")
-PRICES = {"Monthly": os.getenv("ONDE_MONTHLY_PRICE"), "Annual": os.getenv("ONDE_ANNUAL_PRICE")}
+PLANS = {"Monthly": os.getenv("PAYPAL_MONTHLY_PLAN"), "Annual": os.getenv("PAYPAL_ANNUAL_PLAN")}
+PAYPAL = "https://api-m.sandbox.paypal.com"
+SESSION_SECONDS = 30 * 86400
 
 
 @app.exception_handler(RequestValidationError)
@@ -80,6 +84,7 @@ def db():
 def schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, alias TEXT UNIQUE, salt BLOB, verifier BLOB, customer TEXT UNIQUE)")
     conn.execute("CREATE TABLE IF NOT EXISTS sessions (digest BLOB PRIMARY KEY, account TEXT, expires INTEGER)")
+    conn.execute("CREATE TABLE IF NOT EXISTS paypal_pending (account TEXT PRIMARY KEY, attempt TEXT NOT NULL, plan TEXT NOT NULL, subscription TEXT UNIQUE)")
     conn.execute("CREATE TABLE IF NOT EXISTS limits (bucket TEXT PRIMARY KEY, hits INTEGER, expires INTEGER)")
 
 
@@ -110,7 +115,7 @@ def session(c, account):
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     c.execute("DELETE FROM sessions WHERE expires<=?", (now,))
-    c.execute("INSERT INTO sessions VALUES (?,?,?)", (hashlib.sha256(token.encode()).digest(), account, now + 86400))
+    c.execute("INSERT INTO sessions VALUES (?,?,?)", (hashlib.sha256(token.encode()).digest(), account, now + SESSION_SECONDS))
     return {"token": token}
 
 
@@ -159,91 +164,145 @@ def user(authorization: str = Header("")):
     return row
 
 
-def stripe(method,path,fields,key=None):
-    secret = os.getenv("STRIPE_SECRET_KEY","")
-    if not secret or (not secret.startswith("sk_test_") and os.getenv("ONDE_ENABLE_LIVE") != "yes"):
+@app.post("/logout")
+def logout(authorization: str = Header("")):
+    if authorization.startswith("Bearer "):
+        digest = hashlib.sha256(authorization[7:].encode()).digest()
+        with db() as c:
+            c.execute("DELETE FROM sessions WHERE digest=?", (digest,))
+    return {"ok": True}
+
+
+def paypal(method, path, body=None, request_id=None):
+    client_id = os.getenv("PAYPAL_CLIENT_ID", "")
+    secret = os.getenv("PAYPAL_CLIENT_SECRET", "")
+    if not client_id or not secret:
         raise HTTPException(503)
-    headers = {"Authorization": "Bearer "+secret}
-    if key:
-        headers["Idempotency-Key"] = key
     try:
-        res = httpx.request(method,"https://api.stripe.com/v1/"+path, headers=headers,
-                            timeout=12, **({"params":fields} if method=="GET" else {"data":fields}))
-        res.raise_for_status()
-        return res.json()
-    except (httpx.HTTPError,ValueError):
+        # Fixed sandbox host: production payments cannot be enabled by a flag.
+        auth = httpx.post(PAYPAL+"/v1/oauth2/token", auth=(client_id,secret),
+                          data={"grant_type":"client_credentials"}, timeout=12)
+        auth.raise_for_status()
+        headers = {"Authorization":"Bearer "+auth.json()["access_token"]}
+        if request_id:
+            headers["PayPal-Request-Id"] = request_id
+        response = httpx.request(method,PAYPAL+path,headers=headers,json=body,timeout=12)
+        response.raise_for_status()
+        return response.json() if response.content else {}
+    except (httpx.HTTPError,ValueError,KeyError):
         raise HTTPException(502) from None
 
 
-def subscriptions(customer):
-    if not customer:
-        return []
-    return stripe("GET","subscriptions",{"customer":customer,"status":"all","limit":100})["data"]
+def configured():
+    if (urlparse(ORIGIN).scheme!="https" or not urlparse(ORIGIN).hostname or
+        not all(PLANS.values()) or len(set(PLANS.values()))!=2 or
+        not os.getenv("PAYPAL_CLIENT_ID") or not os.getenv("PAYPAL_CLIENT_SECRET")):
+        raise HTTPException(503)
 
 
-def matching(sub):
-    for item in sub["items"]["data"]:
-        for name,price in PRICES.items():
-            if price and item["price"]["id"] == price:
-                return name
-    return None
+def same_price(value, cents):
+    try:
+        return value.get("currency_code")=="EUR" and Decimal(value.get("value",""))==Decimal(cents)/100
+    except (InvalidOperation,TypeError):
+        return False
+
+
+def verify_plan(name):
+    plan = paypal("GET","/v1/billing/plans/"+PLANS[name])
+    cycles = plan.get("billing_cycles",[])
+    frequency = "MONTH" if name=="Monthly" else "YEAR"
+    cents = 499 if name=="Monthly" else 4999
+    prefs = plan.get("payment_preferences",{})
+    setup = prefs.get("setup_fee", {"currency_code":"EUR","value":"0"})
+    taxes = plan.get("taxes",{})
+    if (plan.get("id")!=PLANS[name] or plan.get("status")!="ACTIVE" or len(cycles)!=1 or
+        cycles[0].get("tenure_type")!="REGULAR" or cycles[0].get("total_cycles")!=0 or
+        cycles[0].get("frequency",{}).get("interval_unit")!=frequency or
+        cycles[0].get("frequency",{}).get("interval_count")!=1 or
+        not same_price(cycles[0].get("pricing_scheme",{}).get("fixed_price",{}),cents) or
+        not same_price(setup,0) or str(taxes.get("percentage","0")) not in ("0","0.0","0.00")):
+        raise HTTPException(503)
+
+
+def subscription_info(record, account_id):
+    if not record or not record["subscription"]:
+        return None
+    data = paypal("GET","/v1/billing/subscriptions/"+record["subscription"])
+    if (data.get("id")!=record["subscription"] or data.get("custom_id")!=account_id or
+        data.get("plan_id")!=PLANS.get(record["plan"])):
+        raise HTTPException(502)
+    return data
 
 
 @app.post("/status")
 def status(account=Depends(user)):
-    for sub in subscriptions(account["customer"]):
-        plan = matching(sub)
-        if plan and sub["status"] in ("active","trialing"):
-            return {"plan":plan,"offline":[s.strip() for s in os.getenv("ONDE_LICENSED_IDS","").split(",") if s.strip()]}
+    with db() as c:
+        record = c.execute("SELECT * FROM paypal_pending WHERE account=?", (account["id"],)).fetchone()
+    sub = subscription_info(record,account["id"])
+    if sub and sub.get("status")=="ACTIVE" and same_price(
+        sub.get("billing_info",{}).get("last_payment",{}).get("amount",{}),
+        499 if record["plan"]=="Monthly" else 4999):
+        return {"plan":record["plan"],"offline":[s.strip() for s in os.getenv("ONDE_LICENSED_IDS","").split(",") if s.strip()]}
     return {"plan":"Free","offline":[]}
 
 
-def configured():
-    if urlparse(ORIGIN).scheme!="https" or not urlparse(ORIGIN).hostname or not all(PRICES.values()) or len(set(PRICES.values())) != 2:
-        raise HTTPException(503)
+def approval(data):
+    for link in data.get("links",[]):
+        url = link.get("href","")
+        target = urlparse(url)
+        if (link.get("rel")=="approve" and target.scheme=="https" and
+            target.netloc=="www.sandbox.paypal.com"):
+            return url
+    raise HTTPException(502)
 
 
 @app.post("/checkout")
 def checkout(selection: Selection, account=Depends(user)):
     configured()
-    price = PRICES[selection.plan]
-    details = stripe("GET","prices/"+price,{})
-    interval, cents = ("month",499) if selection.plan == "Monthly" else ("year",4999)
-    recurring = details.get("recurring") or {}
-    if (not details.get("active") or details.get("currency")!="eur" or details.get("unit_amount")!=cents
-        or recurring.get("interval")!=interval or recurring.get("interval_count")!=1
-        or recurring.get("usage_type")!="licensed"):
-        raise HTTPException(503)
+    verify_plan(selection.plan)
     account_id = account["id"]
-    customer = account["customer"]
-    if not customer:
-        customer = stripe("POST","customers",{"metadata[account]":account_id},"customer-"+account_id)["id"]
-        with db() as c:
-            c.execute("UPDATE accounts SET customer=? WHERE id=? AND customer IS NULL",(customer,account_id))
-            customer = c.execute("SELECT customer FROM accounts WHERE id=?",(account_id,)).fetchone()["customer"]
-    if any(matching(s) and s["status"] not in ("canceled","incomplete_expired") for s in subscriptions(customer)):
-        raise HTTPException(409)
-    # Reuse a pending checkout rather than creating duplicate subscriptions.
-    pending = stripe("GET","checkout/sessions",{"customer":customer,"status":"open","limit":10})["data"]
-    for entry in pending:
-        if entry["mode"] == "subscription":
-            if entry.get("metadata",{}).get("plan")==selection.plan:
-                return {"url":entry["url"]}
-            stripe("POST","checkout/sessions/"+entry["id"]+"/expire",{})
-    data = {"customer":customer, "mode":"subscription","line_items[0][price]":PRICES[selection.plan],
-            "line_items[0][quantity]":"1", "metadata[plan]":selection.plan,
-            "success_url":ORIGIN+"/return", "cancel_url":ORIGIN+"/return"}
-    result = stripe("POST","checkout/sessions",data,"checkout-"+account_id+"-"+str(int(time.time())//10))
-    return {"url":result["url"]}
+    # One checkout per account. Preserve the request ID across retries, even
+    # if PayPal accepted the request but the HTTP response was lost.
+    with db() as c:
+        c.execute("INSERT INTO paypal_pending VALUES (?,?,?,NULL) ON CONFLICT(account) DO NOTHING",
+                  (account_id,secrets.token_hex(16),selection.plan))
+        record = c.execute("SELECT * FROM paypal_pending WHERE account=?", (account_id,)).fetchone()
+        sub = subscription_info(record,account_id)
+        if sub:
+            if sub.get("status")=="APPROVAL_PENDING" and record["plan"]==selection.plan:
+                return {"url":approval(sub)}
+            if sub.get("status") not in ("CANCELLED","EXPIRED"):
+                raise HTTPException(409)
+            c.execute("UPDATE paypal_pending SET attempt=?,plan=?,subscription=NULL WHERE account=?",
+                      (secrets.token_hex(16),selection.plan,account_id))
+            record = c.execute("SELECT * FROM paypal_pending WHERE account=?", (account_id,)).fetchone()
+        if record["plan"]!=selection.plan:
+            raise HTTPException(409)
+    data = paypal("POST","/v1/billing/subscriptions",
+                  {"plan_id":PLANS[selection.plan],"custom_id":account_id,
+                   "application_context":{"brand_name":"Onde — Test","user_action":"SUBSCRIBE_NOW",
+                       "shipping_preference":"NO_SHIPPING","return_url":ORIGIN+"/return",
+                       "cancel_url":ORIGIN+"/return"}},record["attempt"])
+    sid = data.get("id","")
+    if not re.fullmatch(r"I-[A-Z0-9]+",sid):
+        raise HTTPException(502)
+    url = approval(data)
+    with db() as c:
+        changed = c.execute("UPDATE paypal_pending SET subscription=? WHERE account=? AND attempt=?",
+                            (sid,account_id,record["attempt"]))
+        if not changed.rowcount:
+            raise HTTPException(409)
+    return {"url":url}
 
 
 @app.post("/portal")
 def portal(account=Depends(user)):
     configured()
-    if not account["customer"]:
+    with db() as c:
+        record = c.execute("SELECT * FROM paypal_pending WHERE account=?", (account["id"],)).fetchone()
+    if not record or not record["subscription"]:
         raise HTTPException(404)
-    result = stripe("POST","billing_portal/sessions",{"customer":account["customer"],"return_url":ORIGIN+"/return"})
-    return {"url":result["url"]}
+    return {"url":"https://www.sandbox.paypal.com/myaccount/autopay/connect/"}
 
 
 @app.get("/return",response_class=PlainTextResponse)

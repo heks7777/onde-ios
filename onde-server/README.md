@@ -1,32 +1,54 @@
-# Onde Club
+# Onde Club — PayPal Sandbox
 
-API de référence pour une distribution directe. Le binaire de démonstration a une origine vide et ne contacte jamais Stripe. Les comptes locaux de test ne migrent pas automatiquement.
+API HTTPS pour la distribution directe d'Onde. Elle conserve les comptes existants
+dans PostgreSQL et ne traite que des transactions fictives PayPal Sandbox.
+Le client utilise l'origine HTTPS publique, sans secret. Aucun abonnement réel
+ni accès Premium ne sont déduits d'une simple redirection après paiement.
 
-## Mise en service en environnement de test
-
-Utiliser Python 3.12 sur un serveur avec HTTPS. Créer un environnement virtuel et installer les dépendances du fichier requirements.txt. Lancer les tests avec `python -m unittest -v`. Lancer une instance avec `uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log`. Installer un proxy TLS devant ce port avec limites de débit et de taille de requête, configuration fiable des IP et sans journalisation des corps ou des jetons.
-
-Fournir au processus, depuis le gestionnaire de secrets de l’hébergeur, les variables suivantes.
+## Configuration privée du serveur (Railway / Neon)
 
 | Variable | Contenu |
 | --- | --- |
-| ONDE_ORIGIN | Origine HTTPS publique de cette API, sans chemin |
-| ONDE_DB | Chemin absolu vers une base SQLite persistante privée, hors répertoire servi |
-| STRIPE_SECRET_KEY | Nouvelle clé de test Stripe, exclusivement côté serveur |
-| ONDE_MONTHLY_PRICE | Identifiant du prix mensuel récurrent |
-| ONDE_ANNUAL_PRICE | Identifiant du prix annuel récurrent |
-| ONDE_LICENSED_IDS | Identifiants de titres dont la licence autorise explicitement le téléchargement, séparés par des virgules. Liste vide par défaut |
+| DATABASE_URL | Connexion PostgreSQL Neon, TLS, conserver la valeur existante |
+| ONDE_ORIGIN | Origine HTTPS publique, sans chemin |
+| PAYPAL_CLIENT_ID | Identifiant de l’application PayPal Sandbox |
+| PAYPAL_CLIENT_SECRET | Secret de l’application Sandbox, uniquement dans les variables du serveur |
+| PAYPAL_MONTHLY_PLAN | Identifiant du plan récurrent EUR 4,99, mensuel |
+| PAYPAL_ANNUAL_PLAN | Identifiant du plan récurrent EUR 49,99, annuel |
+| ONDE_LICENSED_IDS | IDs de titres explicitement licenciés pour le téléchargement. Laisser vide par défaut |
 
-Configurer les deux tarifs dans Stripe et activer le portail client pour gérer la résiliation. Dans le code mobile, définir uniquement ONDE_API dans OndeServer.kt avec la même origine HTTPS et recompiler. Les sessions durent 24 heures au maximum. L’application interroge le serveur après authentification, toutes les trois minutes en fonctionnement et sur demande. Le serveur lit l’état actuel chez Stripe. La redirection après paiement ne prouve aucun droit.
+Créer uniquement les plans dans le compte marchand fictif, un cycle régulier
+illimité, sans essai, frais initial ni taxe supplémentaire. L'API vérifie les
+montants et l'identité du plan avant de créer un abonnement. Utiliser un
+compte personnel Sandbox fictif pour l'approbation. Le client ne collecte
+jamais le mot de passe PayPal. La résiliation se fait dans PayPal Sandbox.
 
-## Limites de la version
+Le service ne contient aucune URL d'API PayPal réelle ; ne pas remplacer le
+domaine Sandbox pour accepter des paiements. En production commerciale,
+la validation de l'identité du vendeur, la licence du catalogue, les règles de
+distribution, preuves de paiement, notifications signées, les remboursements,
+les obligations fiscales et les cas concurrents doivent être évalués.
 
-Le mode réel est bloqué par défaut. Ne passer ONDE_ENABLE_LIVE à yes qu’après vérification du catalogue, des tarifs, des obligations de vente, de la sécurité et des règles de distribution. Prévoir réinitialisation de mot de passe, suppression de compte, sauvegardes protégées, invalidation serveur à la déconnexion et traitement des paiements concurrents avant ouverture au public. Aucun identifiant bancaire ne doit être inscrit dans les sources. Stripe gère les coordonnées de versement depuis son tableau de bord.
+## Connexion Onde
 
-Les limitations du lecteur sont locales à l’installation. Le quota ne couvre pas tous les chemins de contrôle distant. La coupure est une promotion visuelle interne, visible dans l’interface active. Le filtre des téléchargements bloque les nouvelles demandes hors liste. Il ne chiffre ni ne révoque les fichiers existants. Un service de distribution sous licence doit aussi appliquer les autorisations côté serveur. Les paramètres du lecteur et la bibliothèque restent communs à l’appareil.
+Une session serveur est valable 30 jours ; le jeton aléatoire est stocké
+haché côté serveur et dans le stockage sécurisé du système côté client,
+exclu des sauvegardes. Une erreur réseau ne supprime pas le jeton mais
+les droits Premium sont suspendus jusqu'à vérification. La déconnexion
+supprime la session côté serveur lorsque la connexion est disponible et
+efface toujours le jeton local. Les comptes locaux de démonstration
+ne migrent pas automatiquement.
 
-## Hébergement gratuit envisagé
+## Vérification
 
-Le fichier render.yaml à la racine demande une instance web Free, sans disque payant. Sur Neon, créer une base PostgreSQL Free dédiée en Europe. Placer son URL avec TLS directement dans le secret DATABASE_URL de Render. Ne jamais déposer cette URL dans le dépôt, le client, le chat ou les logs. En présence de la variable RENDER, le serveur refuse de démarrer sans PostgreSQL pour éviter de perdre les comptes sur un disque temporaire. L’URL publique de Render est détectée automatiquement. Après déploiement, vérifier /health, créer un compte de test, redémarrer puis vérifier que ce compte peut à nouveau se connecter. Les offres gratuites ont des quotas et peuvent se mettre en veille.
+Installer les dépendances à partir de requirements.txt. Lancer
+`python -m unittest -v` dans ce dossier. Ces tests emploient une base
+temporaire et des réponses PayPal fictives, ne font aucun achat et ne
+prouvent pas que les identifiants Sandbox de l'utilisateur sont configurés.
+Après déploiement, vérifier /health, inscription, reconnexion, redémarrage
+du serveur, approbation par un acheteur Sandbox, statut Monthly / Annual
+et résiliation. Recompiler le client avec la même URL puis vérifier fermeture,
+réouverture et déconnexion sur appareil.
 
-Pour une intégration de test, configurer dans Stripe deux tarifs récurrents en euros, 499 centimes par mois et 4999 centimes par an. Le serveur refuse une session si le montant, la devise ou la périodicité ne correspondent pas. Sans secrets Stripe, l’inscription et la connexion à distance fonctionnent et aucun paiement ne peut être créé.
+Le catalogue hors connexion reste désactivé tant que les droits
+correspondants ne sont pas explicitement établis.
