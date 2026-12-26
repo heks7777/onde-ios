@@ -49,8 +49,31 @@ internal object OndeAccess {
         alias = ""
         offer = false
     }
+    suspend fun resumeSaved() {
+        if (!OndeServer.online || alias.isNotEmpty()) return
+        val saved = OndeServer.savedAlias() ?: return
+        plan = Pass.Free
+        alias = saved
+        offer = false
+        restore()
+    }
+
     suspend fun restore() {
-        if (OndeServer.online && alias.isNotEmpty()) plan = OndeServer.status()
+        if (!OndeServer.online || alias.isEmpty()) return
+        try {
+            plan = OndeServer.status()
+        } catch (e: OndeUnauthorized) {
+            logout()
+            throw e
+        }
+    }
+
+    suspend fun disconnect() {
+        try {
+            OndeServer.revoke()
+        } finally {
+            logout()
+        }
     }
     fun expire() { if (OndeServer.online) plan = Pass.Free }
     suspend fun authenticate(input: String, password: String, signup: Boolean): String? {

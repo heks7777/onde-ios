@@ -28,6 +28,25 @@ fun OndeGate(onLogout: () -> Unit, content: @Composable () -> Unit) {
     val access = OndeAccess
     SideEffect { access.enabled = true }
     val registered = !OndeServer.online && Settings.shared.ondeLocalProfile.isNotEmpty()
+    val scope = rememberCoroutineScope()
+    var restoring by remember { mutableStateOf(OndeServer.online) }
+    LaunchedEffect(Unit) {
+        try {
+            access.resumeSaved()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            access.expire()
+        } finally {
+            restoring = false
+        }
+    }
+    if (restoring) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
     LaunchedEffect(access.alias) {
         if (OndeServer.online && access.alias.isNotEmpty()) {
             while (true) {
@@ -38,7 +57,7 @@ fun OndeGate(onLogout: () -> Unit, content: @Composable () -> Unit) {
             }
         }
     }
-    var signup by remember(registered) { mutableStateOf(!registered) }
+    var signup by remember(registered) { mutableStateOf(!registered && !OndeServer.online) }
     val page = when {
         access.alias.isEmpty() -> if (signup) Page.Signup else Page.Login
         access.offer -> Page.Plans
@@ -61,7 +80,7 @@ fun OndeGate(onLogout: () -> Unit, content: @Composable () -> Unit) {
                     if (screen == Page.Plans) {
                         Plans {
                             onLogout()
-                            access.logout()
+                            scope.launch { access.disconnect() }
                         }
                     } else Credentials(screen == Page.Signup, registered) { signup = !signup }
                 }
@@ -125,7 +144,7 @@ private fun Plans(logout: () -> Unit) {
     val scope = rememberCoroutineScope()
     var waiting by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    fun stripe(checkOnly: Boolean) {
+    fun payment(checkOnly: Boolean) {
         if (waiting) return
         waiting = true
         scope.launch {
@@ -143,7 +162,7 @@ private fun Plans(logout: () -> Unit) {
     }
     Text("Ta formule",fontSize = 34.sp,fontWeight = FontWeight.Bold,color = Color.White)
     Text("@"+access.alias+"  ·  "+access.plan.label,color = Color.White)
-    Text(if (OndeServer.online) "Renouvellement automatique. Résiliation dans Mon compte." else "Démo locale · Aucun paiement. Catalogue hors connexion non connecté.",color = Color.White)
+    Text(if (OndeServer.online) "Mode test PayPal · Aucun débit réel. Résiliation dans Mon compte." else "Démo locale · Aucun paiement. Catalogue hors connexion non connecté.",color = Color.White)
     Pass.entries.forEach { option ->
         val selected = option == choice
         val description = if (option == Pass.Annual) "Économise 9,89 € par an" else null
@@ -166,20 +185,20 @@ private fun Plans(logout: () -> Unit) {
         when {
             !OndeServer.online -> access.select(choice)
             choice == Pass.Free || access.premium -> access.offer = false
-            else -> stripe(false)
+            else -> payment(false)
         }
     },enabled = !waiting,modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text(when {
             waiting -> "Vérification…"
             OndeServer.online && access.premium -> "Continuer avec Premium"
             choice == Pass.Free -> "Continuer avec Free"
-            OndeServer.online -> "Voir le tarif sur Stripe"
+            OndeServer.online -> "Tester le tarif sur PayPal"
             else -> "Simuler Premium sans payer"
         })
     }
     if (OndeServer.online) {
-        TextButton(onClick = { stripe(true) },enabled = !waiting) { Text("Vérifier mon abonnement") }
-        if (access.premium) TextButton(onClick = { stripe(false) },enabled = !waiting) { Text("Gérer ou résilier") }
+        TextButton(onClick = { payment(true) },enabled = !waiting) { Text("Vérifier mon abonnement") }
+        if (access.premium) TextButton(onClick = { payment(false) },enabled = !waiting) { Text("Gérer ou résilier") }
     }
     if (choice != Pass.Free && !(OndeServer.online && access.premium))
         TextButton(onClick = { if (OndeServer.online) access.offer = false else access.select(Pass.Free) }) { Text("Continuer gratuitement") }
