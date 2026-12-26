@@ -85,6 +85,7 @@ def schema(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, alias TEXT UNIQUE, salt BLOB, verifier BLOB, customer TEXT UNIQUE)")
     conn.execute("CREATE TABLE IF NOT EXISTS sessions (digest BLOB PRIMARY KEY, account TEXT, expires INTEGER)")
     conn.execute("CREATE TABLE IF NOT EXISTS paypal_pending (account TEXT PRIMARY KEY, attempt TEXT NOT NULL, plan TEXT NOT NULL, subscription TEXT UNIQUE)")
+    conn.execute("CREATE TABLE IF NOT EXISTS paypal_provision (kind TEXT PRIMARY KEY, attempt TEXT NOT NULL, resource TEXT)")
     conn.execute("CREATE TABLE IF NOT EXISTS limits (bucket TEXT PRIMARY KEY, hits INTEGER, expires INTEGER)")
 
 
@@ -308,3 +309,50 @@ def portal(account=Depends(user)):
 @app.get("/return",response_class=PlainTextResponse)
 def finish():
     return "Retourne dans Onde et appuie sur « Vérifier mon abonnement »."
+
+def provision_resource(kind, path, body):
+    # This command is explicitly run by the deployment owner; never exposed
+    # as a public endpoint. Persist its request ID and result across restarts.
+    with db() as c:
+        c.execute("INSERT INTO paypal_provision VALUES (?,?,NULL) ON CONFLICT(kind) DO NOTHING",
+                  (kind,secrets.token_hex(16)))
+        row = c.execute("SELECT * FROM paypal_provision WHERE kind=?", (kind,)).fetchone()
+        if row["resource"]:
+            return row["resource"]
+    result = paypal("POST",path,body,row["attempt"])
+    resource = result.get("id","")
+    prefix = "PROD-" if kind=="product" else "P-"
+    if not resource.startswith(prefix):
+        raise RuntimeError("Unexpected sandbox resource identifier")
+    with db() as c:
+        c.execute("UPDATE paypal_provision SET resource=? WHERE kind=? AND resource IS NULL",(resource,kind))
+        return c.execute("SELECT resource FROM paypal_provision WHERE kind=?", (kind,)).fetchone()["resource"]
+
+
+def provision_paypal():
+    if not os.getenv("PAYPAL_CLIENT_ID") or not os.getenv("PAYPAL_CLIENT_SECRET"):
+        raise RuntimeError("Configure the sandbox application credentials first.")
+    product = provision_resource("product","/v1/catalogs/products",
+        {"name":"Onde Club Sandbox","description":"Abonnements fictifs Onde, sans débit réel",
+         "type":"SERVICE","category":"SOFTWARE"})
+    for name,interval,cents in (("Monthly","MONTH","4.99"),("Annual","YEAR","49.99")):
+        plan = provision_resource(name,"/v1/billing/plans",{
+            "product_id":product,"name":"Onde Premium "+("mensuel" if name=="Monthly" else "annuel")+" (test)",
+            "description":"Tarif fictif sans paiement réel","status":"ACTIVE",
+            "billing_cycles":[{"frequency":{"interval_unit":interval,"interval_count":1},
+                "tenure_type":"REGULAR","sequence":1,"total_cycles":0,
+                "pricing_scheme":{"fixed_price":{"value":cents,"currency_code":"EUR"}}}],
+            "payment_preferences":{"auto_bill_outstanding":True,
+                "setup_fee":{"value":"0","currency_code":"EUR"},
+                "setup_fee_failure_action":"CANCEL","payment_failure_threshold":1},
+            "taxes":{"percentage":"0","inclusive":True}})
+        PLANS[name]=plan
+        verify_plan(name)
+        print("PAYPAL_"+name.upper()+"_PLAN="+plan,flush=True)
+
+
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:] != ["--provision-paypal"]:
+        raise SystemExit("Use uvicorn to run the API or --provision-paypal to prepare the sandbox.")
+    provision_paypal()

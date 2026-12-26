@@ -79,6 +79,24 @@ class AccountTest(unittest.TestCase):
             states["I-A"]["status"]="SUSPENDED"
             self.assertEqual(self.client.post("/status").json()["plan"],"Free")
 
+    def test_sandbox_provisioning_is_repeatable(self):
+        requests=[]
+        def fake(method,path,body=None,request_id=None):
+            if method=="POST":
+                requests.append((path,body,request_id))
+                if "/catalogs/" in path:
+                    return {"id":"PROD-ONDE"}
+                name="Monthly" if body["billing_cycles"][0]["frequency"]["interval_unit"]=="MONTH" else "Annual"
+                return {"id":"P-M" if name=="Monthly" else "P-A"}
+            return self.plan("Monthly" if path.endswith("P-M") else "Annual")
+        with patch.object(main,"paypal",side_effect=fake), patch("builtins.print"):
+            main.provision_paypal()
+            main.provision_paypal()
+        self.assertEqual(len(requests),3)
+        self.assertTrue(all(k for _,_,k in requests))
+        self.assertEqual(requests[1][1]["billing_cycles"][0]["pricing_scheme"]["fixed_price"]["value"],"4.99")
+        self.assertEqual(requests[2][1]["billing_cycles"][0]["pricing_scheme"]["fixed_price"]["value"],"49.99")
+
     def test_reject_bad_price_and_host(self):
         wrong=self.plan("Monthly")
         wrong["billing_cycles"][0]["pricing_scheme"]["fixed_price"]["value"]="0"
